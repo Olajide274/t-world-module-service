@@ -9,6 +9,7 @@ import aiRoutes from './routes/ai.routes.js';
 import tokenRoutes from './routes/token.routes.js';
 import mediaRoutes from './routes/media.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import web3Routes from './routes/web3.routes.js';
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use('/ai', aiRoutes);
 app.use('/tokens', tokenRoutes);
 app.use('/media', mediaRoutes);
 app.use('/admin', adminRoutes);
+app.use('/web3', web3Routes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
