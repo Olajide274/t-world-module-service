@@ -9,7 +9,7 @@ const tokenTransactionSchema = new mongoose.Schema(
     balanceAfter: { type: Number, required: true, min: 0 },
     referenceId: { type: mongoose.Schema.Types.ObjectId }, // ai run / conversion id
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  { timestamps: { createdAt: true, updatedAt: false }, collection: 'token_transactions' }
 );
 
 // History queries: newest first for one user

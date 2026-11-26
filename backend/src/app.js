@@ -1,14 +1,20 @@
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import { requestLogger } from './middleware/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.routes.js';
+import contentRoutes from './routes/content.routes.js';
+import aiRoutes from './routes/ai.routes.js';
 import tokenRoutes from './routes/token.routes.js';
+import mediaRoutes from './routes/media.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(requestLogger);
 
 app.get('/health', (req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
@@ -19,7 +25,12 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.use('/api/auth', authRoutes);
+app.use('/auth', authRoutes);
+app.use('/content', contentRoutes);
+app.use('/ai', aiRoutes);
+app.use('/tokens', tokenRoutes);
+app.use('/media', mediaRoutes);
+app.use('/admin', adminRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
