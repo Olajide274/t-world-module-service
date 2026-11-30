@@ -117,15 +117,15 @@ Exchange rates: 100 tokens = 1 MOCK_USDT, 200 tokens = 0.01 MOCK_ETH (20,000 tok
 
 ## Trade-offs and limitations
 
-- **No multi-document transactions.** Local MongoDB runs standalone, which does not support transactions. The balance update is atomic on its own, with a compensating rollback if the ledger write fails. On Atlas (replica set) I would wrap both writes in `session.withTransaction()`.
+- **Transactions:** with `MONGO_TRANSACTIONS=true` (Atlas or any replica set) the balance update and the ledger row commit in one MongoDB transaction. On a standalone local MongoDB the flag is off and the balance update is atomic on its own, with a compensating rollback if the ledger write fails. Conversion and withdrawal records are still written in separate steps from the ledger, with compensation on failure.
 - **Mocked integrations.** AI, Cloudinary, S3, and the blockchain are mocked behind interfaces; swapping in real SDKs does not touch callers.
 - **Ledger immutability is application-level.** A real deployment would also restrict database permissions or hash-chain the rows.
 - **Not built:** a background queue for AI runs (stretch item).
 
 ## What I would do next
 
-1. Wrap balance + ledger writes in a transaction on Atlas.
-2. Add tests for the reward service (concurrent debits, duplicate rewards).
+1. Put conversion and withdrawal records in the same transaction as the ledger write.
+2. Run the test suite in CI, including a concurrency test on a replica set.
 3. Hash-chain ledger rows (`prevHash`) for tamper evidence.
 4. Move AI runs onto a queue with retries.
 5. Add signature verification for wallet-linked withdrawals.
@@ -150,3 +150,9 @@ Exchange rates: 100 tokens = 1 MOCK_USDT, 200 tokens = 0.01 MOCK_ETH (20,000 tok
 ## Tests
 
 Run `cd backend && npm test` (Node's built-in runner, separate `tworld_test` and `tworld_test_api` databases, 21 tests). Unit tests cover the reward service and the AI service. API tests cover 401/403, validation, the daily cap, convert, double withdrawal, reconciliation, uploads and signature verification.
+
+### Atlas / transactions
+
+| Variable | Purpose |
+|---|---|
+| `MONGO_TRANSACTIONS` | `true` on Atlas or a replica set (balance + ledger in one transaction); `false` for standalone local MongoDB |
