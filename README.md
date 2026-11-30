@@ -156,3 +156,9 @@ Run `cd backend && npm test` (Node's built-in runner, separate `tworld_test` and
 | Variable | Purpose |
 |---|---|
 | `MONGO_TRANSACTIONS` | `true` on Atlas or a replica set (balance + ledger in one transaction); `false` for standalone local MongoDB |
+
+### Atlas / transactions
+
+| Variable | Purpose |
+|---|---|
+| `MONGO_TRANSACTIONS` | `true` on Atlas or a replica set (balance + ledger in one transaction); `false` for standalone local MongoDB |
