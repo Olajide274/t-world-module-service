@@ -87,6 +87,7 @@ All routes except `/health` and `/auth/login` need `Authorization: Bearer <token
 | POST | `/media/:id/promote` | Cloudinary → S3 (mock) |
 | GET | `/admin/users` | Admin only: all balances |
 | GET | `/admin/users/:id/history` | Admin only: any user's ledger |
+| GET | `/admin/reconcile` | Admin only: compares every user balance to the sum of their ledger |
 
 Example summarize response:
 
@@ -119,7 +120,7 @@ Exchange rates: 100 tokens = 1 MOCK_USDT, 200 tokens = 0.01 MOCK_ETH (20,000 tok
 - **No multi-document transactions.** Local MongoDB runs standalone, which does not support transactions. The balance update is atomic on its own, with a compensating rollback if the ledger write fails. On Atlas (replica set) I would wrap both writes in `session.withTransaction()`.
 - **Mocked integrations.** AI, Cloudinary, S3, and the blockchain are mocked behind interfaces; swapping in real SDKs does not touch callers.
 - **Ledger immutability is application-level.** A real deployment would also restrict database permissions or hash-chain the rows.
-- **Not built:** `POST /web3/verify-signature`, a background queue for AI runs, and automated tests (stretch items).
+- **Not built:** a background queue for AI runs (stretch item).
 
 ## What I would do next
 
@@ -128,3 +129,24 @@ Exchange rates: 100 tokens = 1 MOCK_USDT, 200 tokens = 0.01 MOCK_ETH (20,000 tok
 3. Hash-chain ledger rows (`prevHash`) for tamper evidence.
 4. Move AI runs onto a queue with retries.
 5. Add signature verification for wallet-linked withdrawals.
+
+## Abuse protection and consistency checks
+
+- **Daily reward cap:** a user can earn at most `DAILY_EARN_CAP` tokens (default 50) from AI runs per UTC day. Beyond that, runs still succeed but award 0 tokens and return a `note`. The check reads today's `EARN`/`AI_USAGE` ledger rows before awarding. It is a read-then-write check, so parallel requests could overshoot slightly; the per-user rate limit keeps that small.
+- **Rate limits:** login is limited per IP (`RATE_LIMIT_LOGIN_MAX` per 15 minutes) and summarize per user (`RATE_LIMIT_SUMMARIZE_MAX` per minute). Both return 429.
+- **Headers and CORS:** `helmet` security headers; CORS restricted to `CORS_ORIGIN`.
+- **Uploads:** 5 MB limit and a file type allow-list (images, PDF, text, JSON); other types return 415.
+- **Reconciliation:** `GET /admin/reconcile` recomputes each user's ledger total and flags any balance that disagrees. It detects the small crash window between the balance write and the ledger write (see trade-offs); preventing it needs a transaction on Atlas.
+
+### Extra settings
+
+| Variable | Purpose |
+|---|---|
+| `CORS_ORIGIN` | Allowed browser origin (default `http://localhost:5173`) |
+| `DAILY_EARN_CAP` | Max AI-earned tokens per user per UTC day (default 50) |
+| `RATE_LIMIT_LOGIN_MAX` | Login attempts per IP per 15 min (default 20) |
+| `RATE_LIMIT_SUMMARIZE_MAX` | Summarize calls per user per minute (default 10) |
+
+## Tests
+
+Run `cd backend && npm test` (Node's built-in runner, separate `tworld_test` and `tworld_test_api` databases, 21 tests). Unit tests cover the reward service and the AI service. API tests cover 401/403, validation, the daily cap, convert, double withdrawal, reconciliation, uploads and signature verification.

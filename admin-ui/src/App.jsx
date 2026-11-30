@@ -162,6 +162,7 @@ function ContentTab({ refresh }) {
                 <div className={`mt-2 p-2 rounded text-sm ${r.status === 'SUCCESS' ? 'bg-green-50' : 'bg-yellow-50'}`}>
                   <p><b>{r.status}</b> · {r.latencyMs}ms · +{r.tokensAwarded} tokens · balance {r.totalTokenBalance}</p>
                   <p className="mt-1">{r.output}</p>
+                  {r.note && <p className="text-yellow-700 mt-1">{r.note}</p>}
                   {r.fallback && <p className="text-yellow-700 mt-1">Fallback used: {r.error}</p>}
                 </div>
               )}
